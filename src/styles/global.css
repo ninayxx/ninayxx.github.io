@@ -8,6 +8,14 @@ h1 {
     font-size: 3rem
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
+section[id] {
+    scroll-margin-top: 4rem;
+}
+
 body {
     font-family: 'Times New Roman', Times, serif;
     color: var(--text);

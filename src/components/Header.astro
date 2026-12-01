@@ -1,12 +1,39 @@
 <header>
     <nav>
-        <a href="/">Home</a>
-        <a href="/about">About</a>
-        <a href="/projects">Projects</a>
+        <a href="/#home" data-section="home">Home</a>
+        <a href="/#projects" data-section="projects">Projects</a>
+        <a href="/#about" data-section="about">About</a>
     </nav>
 </header>
 
+<script>
+    // Highlight the nav link for whichever section is currently on screen.
+    const links = document.querySelectorAll<HTMLAnchorElement>('nav a[data-section]');
+    const sections = [...links]
+        .map(link => document.getElementById(link.dataset.section!))
+        .filter((s): s is HTMLElement => s !== null);
+
+    if (sections.length) {
+        const observer = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                links.forEach(link =>
+                    link.classList.toggle('active', link.dataset.section === entry.target.id)
+                );
+            }
+        }, { rootMargin: '-40% 0px -55% 0px' });
+
+        sections.forEach(section => observer.observe(section));
+    }
+</script>
+
 <style>
+    header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
     nav {
         display: flex;
         justify-content: center;
@@ -21,5 +48,12 @@
         font-weight: bold;
         font-family: "Times New Roman", serif;
         font-size: 1.25rem;
+        opacity: 0.7;
+        transition: opacity 0.2s;
+    }
+
+    a:hover,
+    a.active {
+        opacity: 1;
     }
 </style>
