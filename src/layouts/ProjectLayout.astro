@@ -15,7 +15,7 @@ const { frontmatter } = Astro.props;
         <h2>Relevant Links</h2>
         <p>Source Code: <a href={frontmatter.source} target="_blank" rel="noopener noreferrer">{frontmatter.source}</a></p>
         {frontmatter.game && <p>Game: <a href={frontmatter.game} target="_blank" rel="noopener noreferrer">{frontmatter.game}</a></p>}
-        {frontmatter.cad && <p>STEP Files: <a href={frontmatter.cad} target="_blank" rel="noopener noreferrer">{frontmatter.cad}</a></p>}
+        {frontmatter.cad && <p>Full CAD Assembly: <a href={frontmatter.cad} target="_blank" rel="noopener noreferrer">{frontmatter.cad}</a></p>}
         </section>
     )}
 
@@ -32,7 +32,7 @@ const { frontmatter } = Astro.props;
     )}
 
     <section class="box dev">
-        <h2>Development Process</h2>
+        <h2>Development Process / Challenges</h2>
         <slot /> 
     </section>
 </BaseLayout>
