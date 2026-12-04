@@ -265,8 +265,11 @@ const sections = body.split(/(?=<h2[\s>])/).filter((part) => part.trim());
         scroll-margin-top: 5rem;
     }
     
-    :global(.dev img) {
+    :global(.dev img),
+    :global(.dev video) {
+        display: block;
         max-width: 100%;
+        margin-inline: auto;
         border-radius: 4px;
     }
     
