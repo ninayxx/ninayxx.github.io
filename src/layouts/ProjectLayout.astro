@@ -1,26 +1,58 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-const { frontmatter } = Astro.props; 
+const { frontmatter, headings = [] } = Astro.props;
+
+const outline = [
+    { depth: 2, slug: 'description', text: 'Description' },
+    ...((frontmatter.source || frontmatter.game || frontmatter.cad)
+        ? [{ depth: 2, slug: 'links', text: 'Relevant Links' }] : []),
+    ...(frontmatter.demo ? [{ depth: 2, slug: 'demo', text: 'Demo Video' }] : []),
+    ...headings.filter((h: { depth: number }) => h.depth === 2 || h.depth === 3),
+];
+
+const body = await Astro.slots.render('default');
+const sections = body.split(/(?=<h2[\s>])/).filter((part) => part.trim());
 ---
 
-<BaseLayout title={ frontmatter.title }> 
+<BaseLayout title={ frontmatter.title }>
+    <div class="page" id="page">
+    <script is:inline>
+        if (localStorage.getItem('outline-collapsed') === 'true') {
+            document.getElementById('page').classList.add('collapsed');
+        }
+    </script>
+    <aside class="sidebar">
+        <button class="outline-toggle" type="button" aria-controls="outline">
+            <span class="icon-open" aria-hidden="true">‹</span>
+            <span class="icon-closed" aria-hidden="true">☰</span>
+            <span class="label">Hide outline</span>
+        </button>
+        <nav class="outline" id="outline" aria-label="On this page">
+            <p class="outline-title">On this page</p>
+            {outline.map((h) => (
+                <a href={`#${h.slug}`} class={`depth-${h.depth}`}>{h.text}</a>
+            ))}
+        </nav>
+    </aside>
+
+    <div class="content">
     <h1>{ frontmatter.title }</h1>
-    <section class="box">
+    <section class="box" id="description">
         <h2>Description</h2>
         <p class="desc">{ frontmatter.description }</p>
     </section>
-    
+
     {(frontmatter.source || frontmatter.game || frontmatter.cad) && (
-        <section class="box links">
+        <section class="box links" id="links">
         <h2>Relevant Links</h2>
-        <p>Source Code: <a href={frontmatter.source} target="_blank" rel="noopener noreferrer">{frontmatter.source}</a></p>
-        {frontmatter.game && <p>Game: <a href={frontmatter.game} target="_blank" rel="noopener noreferrer">{frontmatter.game}</a></p>}
-        {frontmatter.cad && <p>Full CAD Assembly: <a href={frontmatter.cad} target="_blank" rel="noopener noreferrer">{frontmatter.cad}</a></p>}
+        <p>Source Code: <a href={frontmatter.source} >{frontmatter.source}</a></p>
+        {frontmatter.game && <p>Game: <a href={frontmatter.game} >{frontmatter.game}</a></p>}
+        {frontmatter.cad && <p>Full CAD Assembly: <a href={frontmatter.cad} >{frontmatter.cad}</a></p>}
         </section>
     )}
 
     {frontmatter.demo && (
-        <section class="box demo">
+        <section class="box demo" id="demo">
         <h2>Demo Video:</h2>
         <iframe
             class="video"
@@ -28,37 +60,251 @@ const { frontmatter } = Astro.props;
             title={`${frontmatter.title} Demo`}
             allowfullscreen
         ></iframe>
-        </section> 
+        </section>
     )}
 
-    <section class="box dev">
-        <h2>Development Process / Challenges</h2>
-        <slot /> 
-    </section>
+    {sections.map((html) => <section class="box dev" set:html={html} />)}
+    </div>
+    </div>
 </BaseLayout>
 
+<script>
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.outline a')];
+    const targets = links
+        .map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+        .filter((el): el is HTMLElement => el !== null);
+
+    const update = () => {
+        const line = window.innerHeight * 0.3;
+        let current = targets[0];
+        for (const t of targets) {
+            if (t.getBoundingClientRect().top <= line) current = t;
+        }
+        links.forEach((a) =>
+            a.classList.toggle('active', a.hash === `#${encodeURIComponent(current?.id ?? '')}`)
+        );
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+
+    const page = document.getElementById('page')!;
+    const toggle = document.querySelector<HTMLButtonElement>('.outline-toggle')!;
+    const label = toggle.querySelector('.label')!;
+    const sync = () => {
+        const collapsed = page.classList.contains('collapsed');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.title = collapsed ? 'Show outline' : 'Hide outline';
+        label.textContent = collapsed ? 'Show outline' : 'Hide outline';
+    };
+    toggle.addEventListener('click', () => {
+        page.classList.toggle('collapsed');
+        localStorage.setItem('outline-collapsed', String(page.classList.contains('collapsed')));
+        sync();
+    });
+    sync();
+</script>
+
 <style>
-    main { 
+    main {
         padding: 0 1rem;
     }
-    h1 { 
-        text-align: center; 
+    
+    h1 {
+        text-align: center;
         font-size: 3rem;
     }
-    .box { 
-        text-align: left; 
+    
+    .box {
+        text-align: left;
     }
-    .dev :global(img) { 
-        max-width: 100%; 
-        border-radius: 4px; 
-    }
-    .video { 
+    
+    .video {
         width: 100%;
-        aspect-ratio: 16/9; 
-        border: none; 
+        aspect-ratio: 16/9;
+        border: none;
         border-radius: 4px;
     }
+    
     .desc {
         white-space: pre-line;
+    }
+
+    .page {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 2rem;
+        padding: 0 2rem 0 1.5rem;
+        transition: grid-template-columns 0.3s ease;
+    }
+    
+    .page.collapsed {
+        grid-template-columns: 44px minmax(0, 1fr);
+    }
+    
+    .page.collapsed .outline {
+        display: none;
+    }
+
+    .outline-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        height: 44px;
+        min-width: 44px;
+        margin-bottom: 1rem;
+        padding: 0 0.9rem;
+        background: var(--box);
+        color: var(--text);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 22px;
+        font-family: inherit;
+        font-size: 1rem;
+        cursor: pointer;
+        opacity: 0.75;
+        transition: opacity 0.2s;
+    }
+    
+    .outline-toggle:hover {
+        opacity: 1;
+    }
+    
+    .outline-toggle .icon-open {
+        font-size: 1.5rem;
+        line-height: 1;
+    }
+    
+    .outline-toggle .icon-closed,
+    .page.collapsed .outline-toggle .icon-open,
+    .page.collapsed .outline-toggle .label {
+        display: none;
+    }
+    
+    .page.collapsed .outline-toggle {
+        padding: 0;
+        width: 44px;
+    }
+    
+    .page.collapsed .outline-toggle .icon-closed {
+        display: inline;
+    }
+    
+    .content {
+        min-width: 0;
+    }
+    
+    .sidebar {
+        position: sticky;
+        top: 5rem;
+        align-self: start;
+        margin-top: 1.5rem;
+        max-height: calc(100vh - 6rem);
+        overflow-y: auto;
+    }
+    
+    .outline {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        text-align: left;
+        padding-left: 1rem;
+        border-left: 2px solid rgba(255, 255, 255, 0.15);
+    }
+    
+    .outline-title {
+        margin: 0 0 0.75rem;
+        font-size: 0.85rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        opacity: 0.5;
+    }
+    
+    .outline a {
+        color: var(--text);
+        text-decoration: none;
+        font-weight: normal;
+        font-size: 1.15rem;
+        line-height: 1.4;
+        padding: 0.4rem 0;
+        opacity: 0.6;
+        transition: opacity 0.2s;
+    }
+    
+    .outline a:hover,
+    .outline a.active {
+        opacity: 1;
+    }
+    
+    .outline a.active {
+        font-weight: bold;
+    }
+    
+    .outline a.depth-3 {
+        padding-left: 1.25rem;
+        font-size: 1rem;
+    }
+    
+    @media (max-width: 1100px) {
+        .page,
+        .page.collapsed {
+            grid-template-columns: minmax(0, 1fr);
+            padding: 0 1rem;
+        }
+        .sidebar {
+            display: none;
+        }
+    }
+
+    :global(.dev) {
+        text-align: left;
+    }
+    
+    :global(.dev h2),
+    :global(.dev h3),
+    :global(.box[id]) {
+        scroll-margin-top: 5rem;
+    }
+    
+    :global(.dev img) {
+        max-width: 100%;
+        border-radius: 4px;
+    }
+    
+    :global(.dev table) {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin: 1.5rem 0;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    
+    :global(.dev th),
+    :global(.dev td) {
+        padding: 0.75rem 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    :global(.dev th:last-child),
+    :global(.dev td:last-child) {
+        border-right: none;
+    }
+    
+    :global(.dev tr:last-child td) {
+        border-bottom: none;
+    }
+    
+    :global(.dev th) {
+        text-align: center;
+        background: rgba(255, 255, 255, 0.08);
+        font-size: 1.1rem;
+    }
+    
+    :global(.dev td img) {
+        display: block;
+        margin: 0 auto;
     }
 </style>

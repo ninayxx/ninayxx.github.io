@@ -13,5 +13,9 @@
   },
   "dependencies": {
     "astro": "^7.4.7"
+  },
+  "allowScripts": {
+    "rehype-external-links@3.0.0": true,
+    "fsevents@2.3.3": true
   }
 }
